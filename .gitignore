@@ -1,0 +1,16 @@
+# Dependencias
+node_modules/
+
+# Archivos de compilación
+dist/
+
+# Variables de entorno (¡SECRETOS!)
+.env
+
+# Base de datos de Docker
+postgres_data/
+
+# Logs y otros
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

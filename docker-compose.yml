@@ -1,0 +1,72 @@
+services:
+  postgres-ms:
+    image: postgres:17-alpine
+    container_name: postgres-ms
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_DB: users_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq
+    ports:
+      - '5672:5672'   # Puerto de comunicación RMQ
+      - '15672:15672' # Puerto del Panel de Administración Web
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+
+  users-service:
+    build: ./users-service
+    container_name: users-service
+    ports:
+      - '3002:3002'
+    depends_on:
+      - postgres-ms
+      - rabbitmq
+    env_file:
+      - ./users-service/.env
+
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    ports:
+      - '3001:3001'
+    depends_on:
+      - users-service
+      - rabbitmq
+    env_file:
+      - ./auth-service/.env
+
+  tasks-service:
+    build: ./tasks-service
+    container_name: tasks-service
+    ports:
+      - '3003:3003'
+    depends_on:
+      - postgres-ms
+      - users-service
+      - rabbitmq
+    env_file:
+      - ./tasks-service/.env
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - '3005:3005'
+    depends_on:
+      - auth-service
+      - tasks-service
+      - rabbitmq
+    env_file:
+      - ./api-gateway/.env
+
+volumes:
+  postgres_data:
